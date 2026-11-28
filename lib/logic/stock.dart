@@ -55,6 +55,28 @@ class PlantLine {
 
   bool get openEdited => open != autoOpen;
 
+  /// All [lines] (several plants) as one, with no plant named: for reports
+  /// that may be shared, since where cylinders are filled stays private.
+  factory PlantLine.together(Iterable<PlantLine> lines) {
+    var open = 0, autoOpen = 0, close = 0;
+    final sent = <int>[], filled = <int>[];
+    for (final l in lines) {
+      open += l.open;
+      autoOpen += l.autoOpen;
+      close += l.close;
+      sent.addAll(l.sentSteps);
+      filled.addAll(l.filledSteps);
+    }
+    return PlantLine(
+      '',
+      open: open,
+      autoOpen: autoOpen,
+      sentSteps: sent,
+      filledSteps: filled,
+      close: close,
+    );
+  }
+
   /// "40 + 10 − 11 − 3 = 36" (every step of the day), or just the number
   /// when nothing moved. Days written the old way show "8 → 5".
   String calcText({bool ascii = false, String arrow = '→'}) {
@@ -108,6 +130,37 @@ class LoanLine {
 
   /// Still to be given back to the plant (in godown + with companies).
   int get toReturn => closeFull + closeEmpty + atCompanies;
+
+  /// Loan cylinders of several plants as one, with no plant named.
+  factory LoanLine.together(Iterable<LoanLine> lines) {
+    var openFull = 0, taken = 0, supplied = 0, backFull = 0, closeFull = 0;
+    var openEmpty = 0, emptyBack = 0, backEmpty = 0, closeEmpty = 0, atCos = 0;
+    for (final l in lines) {
+      openFull += l.openFull;
+      taken += l.taken;
+      supplied += l.supplied;
+      backFull += l.backFull;
+      closeFull += l.closeFull;
+      openEmpty += l.openEmpty;
+      emptyBack += l.emptyBack;
+      backEmpty += l.backEmpty;
+      closeEmpty += l.closeEmpty;
+      atCos += l.atCompanies;
+    }
+    return LoanLine(
+      '',
+      openFull: openFull,
+      taken: taken,
+      supplied: supplied,
+      backFull: backFull,
+      closeFull: closeFull,
+      openEmpty: openEmpty,
+      emptyBack: emptyBack,
+      backEmpty: backEmpty,
+      closeEmpty: closeEmpty,
+      atCompanies: atCos,
+    );
+  }
 
   bool get moved =>
       taken != 0 ||

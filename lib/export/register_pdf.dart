@@ -439,17 +439,17 @@ pw.Widget _register(AppStore store, List<String> dates) {
             cell(
               e.remarks.isEmpty
                   ? e.company
-                  : '${e.company}\nRemarks: ${remarksText(e.remarks, store: store)}',
+                  : '${e.company}\nRemarks: ${remarksText(e.remarks)}',
               bold: true,
               align: pw.TextAlign.left,
             ),
             cell(challanWithPo(store, e)),
             cell(
-              qtyAndLoan(store, e.full, e.loanFull, sep: ',  '),
+              qtyAndLoan(e.full, e.loanFull, sep: ',  '),
               align: pw.TextAlign.left,
             ),
             cell(
-              qtyAndLoan(store, e.empty, e.loanEmpty, sep: ',  '),
+              qtyAndLoan(e.empty, e.loanEmpty, sep: ',  '),
               align: pw.TextAlign.left,
             ),
             cell(

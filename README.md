@@ -83,9 +83,10 @@ stock, empty sent is taken out of the godown, and no DA empties are kept at
 the plant (so a DA line has no "at plant" count). One DA line a day; a new
 day starts with an empty DA line at the last DA plant. Stored as before
 (`filling.DA`, `daEmptyGiven`) plus `daPlant` on the day. Days saved
-without a plant (all DA before 2.2.8) count at the plant named "Aims Oxygen
-…"; that plant is fixed in setting `daPlant.old` the first time DA is saved,
-so renaming it or moving DA to another plant later never moves old days.
+without a plant (all DA before 2.2.8) count at the usual DA plant (recognised
+by a fingerprint of its name, so the name itself is not in the code); that
+plant is fixed in setting `daPlant.old` the first time DA is saved, so
+renaming it or moving DA to another plant later never moves old days.
 
 ## Filling report (v2.2.8)
 PC menu L, phone tab **Filling**. The list shows each plant's cylinders

@@ -13,6 +13,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'helpers.dart';
+
 /// The typing box that has the cursor.
 Finder _focusedBox() => find.byWidgetPredicate(
   (w) => w is EditableText && w.focusNode.hasFocus,
@@ -59,6 +61,7 @@ String? focusedKey() {
 }
 
 void main() {
+  useTestDaPlant();
   testWidgets('PC: the whole day with the keyboard only', (t) async {
     t.view.physicalSize = const Size(1366, 768) * 2;
     t.view.devicePixelRatio = 2;
@@ -490,7 +493,7 @@ void main() {
     expect(parseTypedDate('abc', now: now), isNull);
   });
   testWidgets(
-    'PC: old DA shows under Aims Oxygen; DA is typed in its plant line',
+    'PC: old DA shows under the usual DA plant; DA is typed in its plant line',
     (t) async {
       t.view.physicalSize = const Size(1366, 768) * 2;
       t.view.devicePixelRatio = 2;
@@ -499,8 +502,8 @@ void main() {
       final month = date.substring(0, 7);
       final db = MemoryLocalDb();
       // Written before DA had a plant line: DA filled 5, DA empty given 6.
-      db.rows['plant/p_aims'] = const LocalRow(
-        Rec(Kind.plant, 'p_aims', {'name': 'Aims Oxygen P Ltd'}),
+      db.rows['plant/p_da'] = const LocalRow(
+        Rec(Kind.plant, 'p_da', {'name': 'Delta Test Plant'}),
       );
       db.rows['day/$date'] = LocalRow(
         Rec(Kind.day, date, {
@@ -523,10 +526,10 @@ void main() {
       await t.pumpAndSettle();
       String textOf(String k) => t.widget<Text>(find.byKey(Key(k))).data!;
 
-      // ---- L = filling report: the old DA is at Aims Oxygen.
+      // ---- L = filling report: the old DA is at the usual DA plant.
       await press(t, LogicalKeyboardKey.keyL);
-      expect(find.byKey(const Key('plantRow_p_aims')), findsOneWidget);
-      expect(textOf('plantFilled_p_aims'), '5');
+      expect(find.byKey(const Key('plantRow_p_da')), findsOneWidget);
+      expect(textOf('plantFilled_p_da'), '5');
       await press(t, LogicalKeyboardKey.enter);
       expect(find.text('EMPTY CYLINDERS AT THIS PLANT NOW'), findsOneWidget);
       expect(textOf('plantTotalFilled'), '5');
@@ -536,11 +539,11 @@ void main() {
         '0 cylinders',
       ); // DA is swapped, none wait there
 
-      // ---- Enter on the day: its filling, DA in the Aims line.
+      // ---- Enter on the day: its filling, DA in the DA plant line.
       await press(t, LogicalKeyboardKey.enter);
       expect(find.text('Save Filling'), findsOneWidget);
       expect(focusedKey(), 'plantSent0');
-      expect(find.text('Aims Oxygen P Ltd'), findsWidgets);
+      expect(find.text('Delta Test Plant'), findsWidgets);
       await type(t, '1');
       await enter(t); // 6 + 1 empty sent
       await enter(t);
@@ -554,12 +557,12 @@ void main() {
       expect(textOf('plantTotalFilled'), '7');
       expect(textOf('plantTotalSent'), '7');
 
-      // Kept in the day (same DA logic), and Aims is remembered.
-      expect(db.rows['day/$date']!.rec.data['daPlant'], 'p_aims');
+      // Kept in the day (same DA logic), and the DA plant is remembered.
+      expect(db.rows['day/$date']!.rec.data['daPlant'], 'p_da');
       expect(db.rows['day/$date']!.rec.data['daEmptyGiven'], 7);
       expect(db.rows['setting/daPlant']!.rec.data, {
-        'id': 'p_aims',
-        'old': 'p_aims',
+        'id': 'p_da',
+        'old': 'p_da',
       });
 
       // ---- M = month-wise; Enter = that month's days; Backspace = up.
@@ -576,22 +579,22 @@ void main() {
       await press(t, LogicalKeyboardKey.escape);
       expect(find.text('EMPTY CYLINDERS AT THIS PLANT NOW'), findsNothing);
 
-      // ---- F = filling again: still one DA line, at Aims.
+      // ---- F = filling again: still one DA line, at the DA plant.
       await press(t, LogicalKeyboardKey.keyF);
       expect(find.byKey(const Key('plantSent0')), findsOneWidget);
       expect(find.byKey(const Key('plantSent1')), findsNothing);
     },
   );
   testWidgets(
-    'PC: DA can be written at another plant when the Aims DA line is empty',
+    'PC: DA can be written at another plant when the usual DA line is empty',
     (t) async {
       t.view.physicalSize = const Size(1366, 768) * 2;
       t.view.devicePixelRatio = 2;
       addTearDown(t.view.reset);
       final date = dayKey(today());
       final db = MemoryLocalDb();
-      db.rows['plant/p_aims'] = const LocalRow(
-        Rec(Kind.plant, 'p_aims', {'name': 'Aims Oxygen P Ltd'}),
+      db.rows['plant/p_da'] = const LocalRow(
+        Rec(Kind.plant, 'p_da', {'name': 'Delta Test Plant'}),
       );
       db.rows['plant/p_other'] = const LocalRow(
         Rec(Kind.plant, 'p_other', {'name': 'Other Gases'}),
@@ -614,7 +617,10 @@ void main() {
       await t.pumpAndSettle();
 
       await press(t, LogicalKeyboardKey.keyF);
-      expect(focusedKey(), 'plantSent0'); // the empty DA line at Aims
+      expect(
+        focusedKey(),
+        'plantSent0',
+      ); // the empty line at the usual DA plant
       await enter(t);
       await enter(t);
       expect(find.text('Save filling?'), findsOneWidget);
@@ -639,10 +645,10 @@ void main() {
       expect(day['daPlant'], 'p_other');
       expect(day['daEmptyGiven'], 3);
       expect(day['filling'], {'DA': 2});
-      // Next time DA starts at the new plant; old days stay at Aims.
+      // Next time DA starts at the new plant; old days stay at the DA plant.
       expect(db.rows['setting/daPlant']!.rec.data, {
         'id': 'p_other',
-        'old': 'p_aims',
+        'old': 'p_da',
       });
     },
   );

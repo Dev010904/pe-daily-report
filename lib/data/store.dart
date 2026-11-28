@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'dart:async';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
 import '../logic/argon_spl.dart';
@@ -378,10 +379,27 @@ class AppStore extends ChangeNotifier {
   static String _norm(String s) =>
       s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
 
+  /// Fingerprint (SHA-256) of a name part, letters and digits only, in
+  /// lower case.
+  static String nameFingerprint(String part) =>
+      sha256.convert(utf8.encode(_norm(part))).toString();
+
+  /// How the usual DA plant is recognised by its name, best match first:
+  /// fingerprints of parts of its name, never the name itself (this code is
+  /// public, and where cylinders are filled is private). Tests swap them.
+  static List<String> oldDaPlantKeys = const [
+    '0ff226b700b5c9350037fab57aa4764bc6893bd79caa7c0d62cceebd3f013735',
+    '8c712f06fb6b5a2e8b23c8f8e8e6bb1c2713361f93921cf319896af114bda325',
+    '4fac4ed5dfc736192855bc02995051fc80a4f02ba5d9688e8d79f7605983eff8',
+  ];
+
+  /// Lengths of the name parts behind [oldDaPlantKeys] (same order).
+  static List<int> oldDaPlantKeyLengths = const [10, 7, 4];
+
   /// The plant DA was always swapped at before DA had its own plant line:
   /// every DA filling saved without a plant (all the old ones) counts there.
-  /// It is the plant named "Aims Oxygen ...", fixed the first time DA is
-  /// saved so a later rename or a change of DA plant can't move old days.
+  /// It is found by its name ([oldDaPlantKeys]) and fixed the first time DA
+  /// is saved, so a later rename or a change of DA plant can't move old days.
   String? get oldDaPlantId {
     final s = _daPlantOldSetting;
     if (s != null && _plants.containsKey(s)) return s;
@@ -392,10 +410,15 @@ class AppStore extends ChangeNotifier {
             ? (a.active ? -1 : 1)
             : a.name.toLowerCase().compareTo(b.name.toLowerCase()),
       );
-    // "Aims Oxygen P Ltd", however it is spelled.
-    for (final key in const ['aimsoxygen', 'aimsoxy', 'aims']) {
+    for (var k = 0; k < oldDaPlantKeys.length; k++) {
+      final len = oldDaPlantKeyLengths[k];
       for (final p in all) {
-        if (_norm(p.name).contains(key)) return p.id;
+        final n = _norm(p.name);
+        for (var i = 0; i + len <= n.length; i++) {
+          if (nameFingerprint(n.substring(i, i + len)) == oldDaPlantKeys[k]) {
+            return p.id;
+          }
+        }
       }
     }
     return null;

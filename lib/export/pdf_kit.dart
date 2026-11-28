@@ -2,7 +2,6 @@ import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-import '../data/store.dart';
 import '../models/day_data.dart';
 import '../models/gas.dart';
 import '../util/dates.dart';
@@ -245,7 +244,7 @@ pw.Widget pdfHeader(String title, String detail) => pw.Container(
                     borderRadius: pw.BorderRadius.circular(3),
                   ),
                   child: pw.Text(
-                    fixIndic(title.toUpperCase()),
+                    pdfText(title.toUpperCase()),
                     textAlign: pw.TextAlign.right,
                     style: pw.TextStyle(
                       color: PdfColors.white,
@@ -257,7 +256,7 @@ pw.Widget pdfHeader(String title, String detail) => pw.Container(
                 ),
                 pw.SizedBox(height: 4),
                 pw.Text(
-                  fixIndic(detail),
+                  pdfText(detail),
                   textAlign: pw.TextAlign.right,
                   style: pw.TextStyle(
                     color: PdfC.ink,
@@ -304,6 +303,17 @@ pw.Widget pdfFooter(pw.Context ctx) => pw.Container(
   ),
 );
 
+/// Tests collect every text written into a report here (null otherwise),
+/// to check that nothing private - such as the name of a filling plant -
+/// ever ends up in a PDF.
+List<String>? debugPdfTexts;
+
+/// Text as it goes into a PDF.
+String pdfText(String s) {
+  debugPdfTexts?.add(s);
+  return fixIndic(s);
+}
+
 /// Section title: navy bar on the left, light band behind.
 pw.Widget section(String title) => pw.Container(
   width: double.infinity,
@@ -314,7 +324,7 @@ pw.Widget section(String title) => pw.Container(
     border: pw.Border(left: pw.BorderSide(color: PdfC.navy, width: 3)),
   ),
   child: pw.Text(
-    title,
+    pdfText(title),
     style: pw.TextStyle(
       color: PdfC.navy,
       fontSize: 9,
@@ -339,7 +349,7 @@ pw.Widget cell(
 }) => pw.Padding(
   padding: padding,
   child: pw.Text(
-    fixIndic(text),
+    pdfText(text),
     textAlign: align,
     style: pw.TextStyle(
       fontSize: size,
@@ -388,24 +398,22 @@ pw.Widget billMark(bool billed, {double size = 11}) => pw.Center(
   ),
 );
 
-/// Loan cylinders "LOAN ARGON : 10 (ABC Plant)", one per line.
-String loanLines(AppStore store, PlantQty m, {String sep = '\n'}) => [
+/// Loan cylinders "LOAN ARGON : 10", one per line. Never the plant they
+/// came from: PDFs are shared, and where cylinders are filled is private
+/// (a gas from two plants is added up).
+String loanLines(PlantQty m, {String sep = '\n'}) => [
   for (final g in kGases)
-    for (final p in (m[g.code] ?? const <String, int>{}).entries)
-      if (p.value != 0)
-        'LOAN ${g.label} : ${p.value} (${store.plantName(p.key)})',
+    if (_sum(m[g.code]) != 0) 'LOAN ${g.label} : ${_sum(m[g.code])}',
 ].join(sep);
 
+int _sum(Map<String, int>? m) =>
+    m == null ? 0 : m.values.fold(0, (a, b) => a + b);
+
 /// Our cylinders, then the loan ones; "-" when there are none.
-String qtyAndLoan(
-  AppStore store,
-  Map<String, int> ours,
-  PlantQty loan, {
-  String sep = '\n',
-}) {
+String qtyAndLoan(Map<String, int> ours, PlantQty loan, {String sep = '\n'}) {
   final parts = [
     if (orderedQty(ours).isNotEmpty) qtyLines(ours, sep: sep),
-    if (loan.isNotEmpty) loanLines(store, loan, sep: sep),
+    if (loanLines(loan).isNotEmpty) loanLines(loan, sep: sep),
   ];
   return parts.isEmpty ? '-' : parts.join(sep);
 }

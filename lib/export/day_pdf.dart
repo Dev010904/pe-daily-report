@@ -38,9 +38,7 @@ Future<List<int>> buildDayPdf(AppStore store, List<String> dates) async {
           if (stock.hasDamaged) _damaged(stock),
           _stockNote(stock),
           if (stock.hasLoans) ...[
-            section(
-              'LOAN CYLINDERS (borrowed from plants, kept apart from ours)',
-            ),
+            section('LOAN CYLINDERS (not ours - kept apart, to be returned)'),
             _loanTable(store, stock),
           ],
           section('FULL SUPPLIED & EMPTY RECEIVED'),
@@ -120,11 +118,21 @@ pw.Widget _stockTable(AppStore store, StockDay stock) {
         ],
       ),
     );
-    for (final l in r.plantLines) {
-      // The note on the day's ARGON filling line at this plant.
-      final note = r.gas.code == kArgon
-          ? store.day(stock.date).fillingRemarkOf(kArgon, l.plantId)
-          : '';
+    // Empties at filling plants: all plants together and never named -
+    // where cylinders are filled is not shared in any PDF.
+    if (r.plantLines.isNotEmpty) {
+      final l = PlantLine.together(r.plantLines);
+      // Notes on the day's ARGON filling lines.
+      final note = r.gas.code != kArgon
+          ? ''
+          : [
+              for (final p in r.plantLines)
+                if (store
+                    .day(stock.date)
+                    .fillingRemarkOf(kArgon, p.plantId)
+                    .isNotEmpty)
+                  store.day(stock.date).fillingRemarkOf(kArgon, p.plantId),
+            ].join('; ');
       rows.add(
         pw.TableRow(
           decoration: pw.BoxDecoration(color: PdfC.amberBg),
@@ -137,7 +145,7 @@ pw.Widget _stockTable(AppStore store, StockDay stock) {
             ),
             note.isEmpty
                 ? cell(
-                    store.plantName(l.plantId),
+                    'Filling plant',
                     bold: true,
                     color: PdfC.amber,
                     align: pw.TextAlign.left,
@@ -146,7 +154,7 @@ pw.Widget _stockTable(AppStore store, StockDay stock) {
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: [
                       cell(
-                        store.plantName(l.plantId),
+                        'Filling plant',
                         bold: true,
                         color: PdfC.amber,
                         align: pw.TextAlign.left,
@@ -173,7 +181,8 @@ pw.Widget _stockTable(AppStore store, StockDay stock) {
         ),
       );
     }
-    for (final l in r.loanLines) {
+    if (r.loanLines.isNotEmpty) {
+      final l = LoanLine.together(r.loanLines);
       rows.add(
         pw.TableRow(
           decoration: pw.BoxDecoration(color: PdfC.loanBg),
@@ -185,7 +194,7 @@ pw.Widget _stockTable(AppStore store, StockDay stock) {
               align: pw.TextAlign.left,
             ),
             cell(
-              store.plantName(l.plantId),
+              'Loan cylinders',
               bold: true,
               color: PdfC.loan,
               align: pw.TextAlign.left,
@@ -298,14 +307,13 @@ pw.Widget? _argonRemark(AppStore store, StockDay stock) {
   );
 }
 
-/// Loan cylinders, plant by plant and gas by gas: full and empty in our
-/// godown, with companies, and still to give back.
+/// Loan cylinders gas by gas (all plants together, never named): full and
+/// empty in our godown, with companies, and still to give back.
 pw.Widget _loanTable(AppStore store, StockDay stock) {
   final rows = <pw.TableRow>[
     pw.TableRow(
       decoration: pw.BoxDecoration(color: PdfC.loanBg),
       children: [
-        headCell('Plant', align: pw.TextAlign.left, color: PdfC.loan),
         headCell('Gas', align: pw.TextAlign.left, color: PdfC.loan),
         headCell('Full in godown', color: PdfC.loan),
         headCell('Empty in godown', color: PdfC.loan),
@@ -314,16 +322,19 @@ pw.Widget _loanTable(AppStore store, StockDay stock) {
       ],
     ),
   ];
-  for (final (gas, l) in stock.loanLines) {
-    final cos = store.loanCompaniesFor(gas.code, l.plantId, stock.date);
+  for (final r in stock.rows) {
+    if (r.loanLines.isEmpty) continue;
+    final gas = r.gas;
+    final l = LoanLine.together(r.loanLines);
+    final cos = <String, int>{};
+    for (final p in r.loanLines) {
+      store
+          .loanCompaniesFor(gas.code, p.plantId, stock.date)
+          .forEach((co, v) => cos[co] = (cos[co] ?? 0) + v);
+    }
     rows.add(
       pw.TableRow(
         children: [
-          cell(
-            store.plantName(l.plantId),
-            bold: true,
-            align: pw.TextAlign.left,
-          ),
           cell(gas.label, bold: true, align: pw.TextAlign.left),
           cell(
             l.fullCalcText(ascii: true),
@@ -347,12 +358,11 @@ pw.Widget _loanTable(AppStore store, StockDay stock) {
   return pw.Table(
     border: thinBorder,
     columnWidths: const {
-      0: pw.FlexColumnWidth(1.6),
-      1: pw.FlexColumnWidth(1),
+      0: pw.FlexColumnWidth(1),
+      1: pw.FlexColumnWidth(1.4),
       2: pw.FlexColumnWidth(1.4),
-      3: pw.FlexColumnWidth(1.4),
-      4: pw.FlexColumnWidth(2),
-      5: pw.FlexColumnWidth(0.8),
+      3: pw.FlexColumnWidth(2.2),
+      4: pw.FlexColumnWidth(0.8),
     },
     defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
     children: rows,
@@ -479,17 +489,14 @@ List<pw.Widget> _supplyTable(AppStore store, DayData day) {
           cell(
             e.remarks.isEmpty
                 ? e.company
-                : '${e.company}\nRemarks: ${remarksText(e.remarks, store: store)}',
+                : '${e.company}\nRemarks: ${remarksText(e.remarks)}',
             bold: true,
             align: pw.TextAlign.left,
           ),
-          cell(qtyAndLoan(store, e.full, e.loanFull), align: pw.TextAlign.left),
+          cell(qtyAndLoan(e.full, e.loanFull), align: pw.TextAlign.left),
           cell(challanWithPo(store, e)),
           empty(
-            cell(
-              qtyAndLoan(store, e.empty, e.loanEmpty),
-              align: pw.TextAlign.left,
-            ),
+            cell(qtyAndLoan(e.empty, e.loanEmpty), align: pw.TextAlign.left),
           ),
           if (hasCash)
             pw.Container(
@@ -554,15 +561,11 @@ List<pw.Widget> _supplyTable(AppStore store, DayData day) {
         cell('$made / $pending', bold: true, size: 7.5),
         cell(''),
         cell('TOTAL', bold: true, align: pw.TextAlign.left),
-        cell(
-          qtyAndLoan(store, full, loanFull),
-          bold: true,
-          align: pw.TextAlign.left,
-        ),
+        cell(qtyAndLoan(full, loanFull), bold: true, align: pw.TextAlign.left),
         cell(''),
         empty(
           cell(
-            qtyAndLoan(store, emp, loanEmpty),
+            qtyAndLoan(emp, loanEmpty),
             bold: true,
             align: pw.TextAlign.left,
           ),

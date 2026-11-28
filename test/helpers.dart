@@ -31,3 +31,13 @@ Entry entry(
   cash: cash,
   billed: billed,
 );
+
+/// Tests use a made-up usual DA plant, "Delta Test Plant": the real one is
+/// recognised only by fingerprints of its name (this code is public).
+void useTestDaPlant() {
+  AppStore.oldDaPlantKeys = [
+    for (final part in ['deltatestplant', 'deltatest', 'delta'])
+      AppStore.nameFingerprint(part),
+  ];
+  AppStore.oldDaPlantKeyLengths = [14, 9, 5];
+}

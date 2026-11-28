@@ -392,18 +392,16 @@ List<pw.Widget> _loanPart(
           cell(fmtDmy(parseDayKey(d.date))),
           cell(challanWithPo(store, d.entry)),
           cell(
-            d.entry.loanFull.isEmpty ? '-' : loanLines(store, d.entry.loanFull),
+            d.entry.loanFull.isEmpty ? '-' : loanLines(d.entry.loanFull),
             align: pw.TextAlign.left,
             color: PdfC.loan,
           ),
           cell(
-            d.entry.loanEmpty.isEmpty
-                ? '-'
-                : loanLines(store, d.entry.loanEmpty),
+            d.entry.loanEmpty.isEmpty ? '-' : loanLines(d.entry.loanEmpty),
             align: pw.TextAlign.left,
           ),
           cell(
-            bal.isEmpty ? 'None' : loanLines(store, bal),
+            bal.isEmpty ? 'None' : loanLines(bal),
             bold: true,
             align: pw.TextAlign.left,
           ),
@@ -414,9 +412,7 @@ List<pw.Widget> _loanPart(
   start ??= {for (final g in bal.entries) g.key: Map.of(g.value)};
   if (rows.isEmpty && bal.isEmpty) return const [];
   return [
-    section(
-      'LOAN CYLINDERS WITH THIS COMPANY (borrowed from plants, to get back)',
-    ),
+    section('LOAN CYLINDERS WITH THIS COMPANY (to be returned)'),
     pw.Table(
       border: thinBorder,
       defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
@@ -455,7 +451,7 @@ List<pw.Widget> _loanPart(
             cell(''),
             cell(''),
             cell(
-              start.isEmpty ? 'None' : loanLines(store, start),
+              start.isEmpty ? 'None' : loanLines(start),
               bold: true,
               align: pw.TextAlign.left,
             ),
