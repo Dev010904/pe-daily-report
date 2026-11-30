@@ -13,6 +13,7 @@ import 'platform/key_store.dart';
 import 'platform/splash.dart';
 import 'platform/web_storage.dart';
 import 'ui/home_page.dart';
+import 'ui/idle_lock.dart';
 import 'ui/keys.dart';
 import 'ui/login_page.dart';
 import 'ui/theme.dart';
@@ -85,18 +86,27 @@ class DailyReportApp extends StatelessWidget {
         // would push the tables off screen, so cap the extra scaling.
         builder: (context, child) => MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.2,
-          // Every form: Up / Backspace in an empty box = previous box.
-          child: Focus(
-            canRequestFocus: false,
-            skipTraversal: true,
-            onKeyEvent: (n, e) => fieldNavKey(e),
-            // After login: a quiet look for a newer version; if there is
-            // one, an "Update" bar stays under every page.
-            child: UpdateBanner(
-              auth: env.auth,
-              navigator: appNavigator,
-              enabled: !kDemoMode || kUpdateTest,
-              child: child!,
+          // Website: left unused for a while, it locks (password again).
+          child: IdleLock(
+            auth: env.auth,
+            navigator: appNavigator,
+            enabled: (kIsWeb && !kDemoMode) || kIdleLockTestSeconds > 0,
+            after: kIdleLockTestSeconds > 0
+                ? const Duration(seconds: kIdleLockTestSeconds)
+                : const Duration(minutes: kIdleLockMinutes),
+            // Every form: Up / Backspace in an empty box = previous box.
+            child: Focus(
+              canRequestFocus: false,
+              skipTraversal: true,
+              onKeyEvent: (n, e) => fieldNavKey(e),
+              // After login: a quiet look for a newer version; if there is
+              // one, an "Update" bar stays under every page.
+              child: UpdateBanner(
+                auth: env.auth,
+                navigator: appNavigator,
+                enabled: !kDemoMode || kUpdateTest,
+                child: child!,
+              ),
             ),
           ),
         ),

@@ -5,6 +5,7 @@ import '../logic/ledger.dart';
 import '../models/day_data.dart';
 import '../models/gas.dart';
 import '../util/dates.dart';
+import 'company_pdf_page.dart';
 import 'entry_page.dart';
 import 'gas_lines.dart';
 import 'keys.dart';
@@ -59,6 +60,39 @@ class _CompanyPageState extends State<CompanyPage> {
         _to == null ? null : dayKey(_to!),
       ),
     };
+  }
+
+  /// The PDF page, starting with the company and the period shown here
+  /// (both can be changed there before making the PDF).
+  void _pdf(BuildContext context) {
+    final now = today();
+    final (kind, month) = switch (_period) {
+      _Period.all => (CompanyPdfKind.all, null),
+      _Period.thisMonth => (CompanyPdfKind.month, DateTime(now.year, now.month)),
+      _Period.lastMonth => (
+        CompanyPdfKind.month,
+        DateTime(now.year, now.month - 1),
+      ),
+      _Period.custom when _from != null && _to != null => (
+        CompanyPdfKind.dates,
+        null,
+      ),
+      _Period.custom => (CompanyPdfKind.month, null),
+    };
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CompanyPdfPage(
+          store: store,
+          companyId: widget.companyId,
+          date: dayKey(now),
+          kind: kind,
+          month: month,
+          from: _from,
+          to: _to,
+        ),
+      ),
+    );
   }
 
   Future<void> _pickCustom() async {
@@ -123,13 +157,7 @@ class _CompanyPageState extends State<CompanyPage> {
             autofocus: true,
             letters: {
               'e': editStart,
-              'p': () => sendCompanyStatement(
-                context,
-                store,
-                c.id,
-                from: from,
-                to: to,
-              ),
+              'p': () => _pdf(context),
               'a': () => _setPeriod(_Period.all),
               'm': () => _setPeriod(_Period.thisMonth),
               'l': () => _setPeriod(_Period.lastMonth),
@@ -154,13 +182,7 @@ class _CompanyPageState extends State<CompanyPage> {
                   TextButton.icon(
                     key: const Key('companyPdf'),
                     style: TextButton.styleFrom(foregroundColor: Colors.white),
-                    onPressed: () => sendCompanyStatement(
-                      context,
-                      store,
-                      c.id,
-                      from: from,
-                      to: to,
-                    ),
+                    onPressed: () => _pdf(context),
                     icon: Icon(shareIcon),
                     label: const Text(
                       'PDF',

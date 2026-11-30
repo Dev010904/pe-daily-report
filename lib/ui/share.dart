@@ -2,10 +2,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../data/store.dart';
+import '../export/companies_period_pdf.dart';
 import '../export/company_pdf.dart';
 import '../export/day_pdf.dart';
 import '../export/plant_pdf.dart';
 import '../export/register_pdf.dart';
+import '../logic/period.dart';
 import '../logic/plant_report.dart';
 import '../platform/deliver.dart';
 import '../util/dates.dart';
@@ -91,15 +93,36 @@ Future<void> sendCompanyStatement(
   String companyId, {
   String? from,
   String? to,
+  String? label,
 }) async {
   final c = store.company(companyId)!;
   await _deliver(
     context,
-    () => buildCompanyStatementPdf(store, companyId, from: from, to: to),
-    companyStatementFileName(c.name, from: from, to: to),
-    'Panchal Enterprise - ${c.name} cylinder statement',
+    () => buildCompanyStatementPdf(
+      store,
+      companyId,
+      from: from,
+      to: to,
+      label: label,
+    ),
+    companyStatementFileName(c.name, from: from, to: to, label: label),
+    'Panchal Enterprise - ${c.name} cylinder statement'
+    '${label == null || (from == null && to == null) ? '' : ' ($label)'}',
   );
 }
+
+/// All companies for a period: stock at start, supplied, empty received and
+/// stock at the end, company by company.
+Future<void> sendCompaniesPeriod(
+  BuildContext context,
+  AppStore store,
+  Period p,
+) => _deliver(
+  context,
+  () => buildCompaniesPeriodPdf(store, p),
+  companiesPeriodFileName(p),
+  'Panchal Enterprise - Company-wise supply & empty (${p.label})',
+);
 
 /// One filling plant's report: sent / filled back day-, month- or year-wise.
 Future<void> sendPlantReport(

@@ -8,6 +8,7 @@ import 'package:daily_report/util/dates.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 
 Finder inField(String key, [Type type = TextField]) => find.descendant(
   of: find.byKey(Key(key)),
@@ -340,8 +341,36 @@ Future<void> runFlow(WidgetTester t, {Size? screen, AppEnv? onDevice}) async {
   // ---- companies and a company page
   await open(t, wide, 'Companies');
   expect(find.text('Sharma Steel'), findsOneWidget);
-  await tapAndWaitForFile(t, find.byKey(const Key('companySummaryPdf')));
+  // The PDF button opens the company PDF page: all companies' stock first.
+  await tapKey(t, 'companySummaryPdf');
+  expect(find.text('Company PDF'), findsOneWidget);
+  await tapAndWaitForFile(t, find.byKey(const Key('sendCompanyPdf')));
   expect(sent.last.name, startsWith('PE_Companies_Cylinders_'));
+  // All companies for this month.
+  await tapKey(t, 'pdfOption_month');
+  await tapAndWaitForFile(t, find.byKey(const Key('sendCompanyPdf')));
+  expect(
+    sent.last.name,
+    'PE_Companies_${DateFormat('MMMM_yyyy').format(today())}.pdf',
+  );
+  // One company, for this month.
+  await tapKey(t, 'pdfCompany');
+  await t.enterText(find.byKey(const Key('companyChoiceSearch')), 'shar');
+  await t.pumpAndSettle();
+  await t.tap(find.text('Sharma Steel').last);
+  await t.pumpAndSettle();
+  expect(find.byKey(const Key('pdfCompanyName')), findsOneWidget);
+  expect(
+    t.widget<Text>(find.byKey(const Key('pdfCompanyName'))).data,
+    'Sharma Steel',
+  );
+  await tapAndWaitForFile(t, find.byKey(const Key('sendCompanyPdf')));
+  expect(
+    sent.last.name,
+    'PE_Company_Sharma_Steel_${DateFormat('MMMM_yyyy').format(today())}.pdf',
+  );
+  await t.pageBack();
+  await t.pumpAndSettle();
   await t.tap(find.text('Sharma Steel'));
   await t.pumpAndSettle();
   expect(find.text('CYLINDER STOCK AT THIS COMPANY NOW'), findsOneWidget);
@@ -351,8 +380,16 @@ Future<void> runFlow(WidgetTester t, {Size? screen, AppEnv? onDevice}) async {
   await tapKey(t, 'saveStartingBalance');
   expect(find.text('Save starting stock?'), findsOneWidget);
   await yes(t);
-  await tapAndWaitForFile(t, find.byKey(const Key('companyPdf')));
-  expect(sent.last.name, startsWith('PE_Company_Sharma_Steel_'));
+  // A company's PDF button: the period shown on the page (All) is chosen.
+  await tapKey(t, 'companyPdf');
+  expect(find.text('Company PDF'), findsOneWidget);
+  await tapAndWaitForFile(t, find.byKey(const Key('sendCompanyPdf')));
+  expect(
+    sent.last.name,
+    'PE_Company_Sharma_Steel_${fmtDmy(today())}.pdf',
+  );
+  await t.pageBack();
+  await t.pumpAndSettle();
   await t.pageBack();
   await t.pumpAndSettle();
 

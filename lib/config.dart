@@ -9,10 +9,20 @@ const String kSupabaseKey = 'sb_publishable_BAWkjUDeegmjxR6hGmNOAg_k7-8CgHJ';
 const bool kDemoMode = bool.fromEnvironment('PE_DEMO');
 
 /// Shown in Settings; keep the same as `version:` in pubspec.yaml.
-const String _version = '2.5.1';
+const String _version = '2.6.0';
 
 /// Build number (the part after + in pubspec.yaml). Updates compare it.
-const int _build = 22;
+const int _build = 23;
+
+/// Website: after this many minutes with no mouse or keyboard use the
+/// screen locks and asks for the password again (nothing open is lost).
+const int kIdleLockMinutes = 30;
+
+/// Demo (test) build only: lock after this many seconds instead, to test
+/// the lock (--dart-define=PE_IDLE_SECONDS=20). 0 = off.
+const int kIdleLockTestSeconds = kDemoMode
+    ? int.fromEnvironment('PE_IDLE_SECONDS')
+    : 0;
 
 // Only a demo (test) build may pretend to be another version, to test
 // updating; a real build always uses the numbers above.

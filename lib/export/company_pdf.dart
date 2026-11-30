@@ -1,16 +1,86 @@
+import 'package:pdf/pdf.dart' show PdfColor;
 import 'package:pdf/widgets.dart' as pw;
 
 import '../data/store.dart';
+import '../logic/period.dart';
 import '../models/day_data.dart';
 import '../models/gas.dart';
 import '../util/dates.dart';
 import '../ui/po_field.dart';
 import 'pdf_kit.dart';
 
-String companyStatementFileName(String company, {String? from, String? to}) {
-  final range = from == null && to == null
-      ? fmtDmy(today())
-      : '${from == null ? 'start' : fmtDmy(parseDayKey(from))}_to_${to == null ? fmtDmy(today()) : fmtDmy(parseDayKey(to))}';
+/// One box of the statement's summary row: a title, the total and the
+/// cylinders gas by gas.
+pw.Widget _sumBox(
+  String title,
+  Map<String, int> qty,
+  PdfColor color, {
+  String sign = '',
+  bool strong = false,
+}) {
+  final total = qty.values.fold(0, (a, b) => a + b);
+  final items = orderedQty(qty);
+  return pw.Expanded(
+    child: pw.Container(
+      padding: const pw.EdgeInsets.fromLTRB(7, 5, 7, 6),
+      decoration: pw.BoxDecoration(
+        color: strong ? PdfC.balBg : PdfC.grey,
+        borderRadius: pw.BorderRadius.circular(4),
+        border: strong ? pw.Border.all(color: PdfC.navy, width: 0.8) : null,
+      ),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(
+            pdfText(title.toUpperCase()),
+            style: pw.TextStyle(
+              fontSize: 7,
+              color: PdfC.muted,
+              fontWeight: pw.FontWeight.bold,
+              letterSpacing: 0.5,
+            ),
+          ),
+          pw.SizedBox(height: 2),
+          pw.Text(
+            pdfText(
+              '${total == 0 ? '' : sign}$total cylinder${total == 1 ? '' : 's'}',
+            ),
+            style: pw.TextStyle(
+              fontSize: strong ? 12 : 11,
+              fontWeight: pw.FontWeight.bold,
+              color: color,
+            ),
+          ),
+          if (items.isNotEmpty)
+            pw.Text(
+              pdfText(
+                items.map((e) => '${gasLabel(e.key)} ${e.value}').join(',  '),
+              ),
+              style: pw.TextStyle(fontSize: 7.5, color: PdfC.ink),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// e.g. PE_Company_ABC_Industries_November_2026.pdf (with a [label]), or
+/// PE_Company_ABC_Industries_01-11-2026_to_15-11-2026.pdf.
+String companyStatementFileName(
+  String company, {
+  String? from,
+  String? to,
+  String? label,
+}) {
+  final String range;
+  if (label != null && (from != null || to != null)) {
+    range = safeName(label);
+  } else if (from == null && to == null) {
+    range = fmtDmy(today());
+  } else {
+    range =
+        '${from == null ? 'start' : fmtDmy(parseDayKey(from))}_to_${to == null ? fmtDmy(today()) : fmtDmy(parseDayKey(to))}';
+  }
   return 'PE_Company_${safeName(company)}_$range.pdf';
 }
 
@@ -18,11 +88,14 @@ String companySummaryFileName(String date) =>
     'PE_Companies_Cylinders_${fmtDmy(parseDayKey(date))}.pdf';
 
 /// One company: every supply / empty return with the balance after it.
+/// [label] names the period ("November 2026"); without it the dates are
+/// shown.
 Future<List<int>> buildCompanyStatementPdf(
   AppStore store,
   String companyId, {
   String? from,
   String? to,
+  String? label,
 }) async {
   final kit = await PdfKit.load();
   final led = store.ledger(companyId, from: from, to: to);
@@ -31,7 +104,9 @@ Future<List<int>> buildCompanyStatementPdf(
   final hasCash = led.lines.any((l) => l.entry.cash.isNotEmpty);
   // Per-gas columns while they fit; otherwise one text column each.
   final perGas = gases.length <= 4;
-  final period = from == null && to == null
+  final period = label != null
+      ? Period(from, to, label).longText()
+      : from == null && to == null
       ? 'All dates up to ${fmtDmy(today())}'
       : '${from == null ? 'Start' : fmtDmy(parseDayKey(from))} to ${to == null ? fmtDmy(today()) : fmtDmy(parseDayKey(to))}';
 
@@ -234,36 +309,23 @@ Future<List<int>> buildCompanyStatementPdf(
       title: 'Cylinder Statement',
       detail: '${led.company.name}\n$period',
       build: (ctx) => [
+        // The period at a glance: what they had, got, gave back and have.
         pw.Container(
-          padding: const pw.EdgeInsets.all(8),
           margin: const pw.EdgeInsets.only(bottom: 6),
-          decoration: pw.BoxDecoration(
-            color: PdfC.balBg,
-            borderRadius: pw.BorderRadius.circular(4),
-          ),
           child: pw.Row(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              pw.Text(
-                'Cylinder stock at the company at the end of this period:  ',
-                style: pw.TextStyle(fontSize: 9.5, color: PdfC.navy),
-              ),
-              pw.Expanded(
-                child: pw.Text(
-                  bal(led.end),
-                  style: pw.TextStyle(
-                    fontSize: 11,
-                    fontWeight: pw.FontWeight.bold,
-                    color: PdfC.navy,
-                  ),
-                ),
-              ),
-              pw.Text(
-                '${led.totalEnd} cylinders',
-                style: pw.TextStyle(
-                  fontSize: 11,
-                  fontWeight: pw.FontWeight.bold,
-                  color: PdfC.navy,
-                ),
+              _sumBox('Stock at start', led.start, PdfC.navy),
+              pw.SizedBox(width: 5),
+              _sumBox('Supplied', led.supplied, PdfC.green, sign: '+'),
+              pw.SizedBox(width: 5),
+              _sumBox('Empty received', led.received, PdfC.ink, sign: '-'),
+              pw.SizedBox(width: 5),
+              _sumBox(
+                'Stock at end of period',
+                led.end,
+                PdfC.navy,
+                strong: true,
               ),
             ],
           ),

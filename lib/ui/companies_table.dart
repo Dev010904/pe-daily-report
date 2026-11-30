@@ -5,6 +5,7 @@ import '../data/store.dart';
 import '../models/day_data.dart';
 import '../models/gas.dart';
 import '../util/dates.dart';
+import 'company_pdf_page.dart';
 import 'keys.dart';
 import 'share.dart';
 import 'loan_text.dart';
@@ -121,10 +122,15 @@ class _CompaniesTableState extends State<CompaniesTable> {
                 const SizedBox(width: 12),
                 OutlinedButton.icon(
                   key: const Key('companySummaryPdf'),
-                  onPressed: () =>
-                      sendCompanySummary(context, store, widget.date),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          CompanyPdfPage(store: store, date: widget.date),
+                    ),
+                  ),
                   icon: Icon(shareIcon),
-                  label: const Text('PDF of all companies'),
+                  label: const Text('PDF  (any company, any month)'),
                 ),
               ],
             ),

@@ -4,6 +4,7 @@ import '../data/store.dart';
 import '../models/gas.dart';
 import '../util/dates.dart';
 import 'company_page.dart';
+import 'company_pdf_page.dart';
 import 'share.dart';
 import 'loan_text.dart';
 import 'theme.dart';
@@ -85,10 +86,15 @@ class _CompaniesTabState extends State<CompaniesTab> {
                   style: OutlinedButton.styleFrom(
                     backgroundColor: Colors.white,
                   ),
-                  onPressed: () =>
-                      sendCompanySummary(context, store, widget.date),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          CompanyPdfPage(store: store, date: widget.date),
+                    ),
+                  ),
                   icon: Icon(shareIcon),
-                  label: const Text('Send / Download PDF (all companies)'),
+                  label: const Text('Send PDF  (company / month)'),
                 ),
               ],
             ),
@@ -157,7 +163,24 @@ class _CompaniesTabState extends State<CompaniesTab> {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    // Straight to this company's PDF (choose the period).
+                    IconButton(
+                      key: Key('companyShare_${c.id}'),
+                      tooltip: 'Send PDF of ${c.name}',
+                      color: AppColors.navy,
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => CompanyPdfPage(
+                            store: store,
+                            date: widget.date,
+                            companyId: c.id,
+                          ),
+                        ),
+                      ),
+                      icon: Icon(shareIcon),
+                    ),
+                    const SizedBox(width: 4),
                     Column(
                       children: [
                         Text(

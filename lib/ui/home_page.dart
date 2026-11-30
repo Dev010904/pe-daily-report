@@ -799,6 +799,7 @@ class _HomePageState extends State<HomePage>
       ('Type', 'Search'),
       ('↓', 'List'),
       ('Enter', 'Open company'),
+      ('then P', 'Its PDF (choose month / dates)'),
       ('Esc', 'Menu'),
     ],
     Section.plants => const [

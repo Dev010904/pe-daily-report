@@ -1,8 +1,10 @@
+import 'package:daily_report/export/companies_period_pdf.dart';
 import 'package:daily_report/export/company_pdf.dart';
 import 'package:daily_report/export/day_pdf.dart';
 import 'package:daily_report/export/pdf_kit.dart';
 import 'package:daily_report/export/plant_pdf.dart';
 import 'package:daily_report/export/register_pdf.dart';
+import 'package:daily_report/logic/period.dart';
 import 'package:daily_report/logic/plant_report.dart';
 import 'package:daily_report/models/day_data.dart';
 import 'package:daily_report/models/gas.dart';
@@ -95,7 +97,18 @@ void main() {
       'day report': () => buildDayPdf(store, ['2026-11-01', '2026-11-02']),
       'register': () => buildRegisterPdf(store, '2026-11-01', '2026-11-30'),
       'company statement': () => buildCompanyStatementPdf(store, c.id),
+      'company statement for a month': () => buildCompanyStatementPdf(
+        store,
+        c.id,
+        from: '2026-11-01',
+        to: '2026-11-30',
+        label: 'November 2026',
+      ),
       'all companies': () => buildCompanySummaryPdf(store, '2026-11-02'),
+      'all companies for a month': () => buildCompaniesPeriodPdf(
+        store,
+        Period.month(DateTime(2026, 11), now: DateTime(2026, 11, 30)),
+      ),
     };
     for (final e in shared.entries) {
       final all = (await texts(e.value)).join('\n');

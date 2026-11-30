@@ -96,6 +96,22 @@ M = month-wise (business year April - March, ← → = year), Y = year-wise,
 C = choose dates, P = PDF. Enter on a year shows its months, on a month its
 days, on a day opens that day's Filling / Plant; Backspace goes up a level.
 
+## Company PDF for any company and period (v2.6)
+Companies tab → **Send PDF (company / month)** (phone; also the share icon
+on each company card) or **PDF (any company, any month)** (PC), or a
+company's own **PDF** button / P key. The Company PDF page asks:
+- **Company**: All companies or one company (C = type to find it).
+- **Period**: one month (← → = month before / after), business year
+  (April - March), chosen dates (F / T = From / To), or all dates. For all
+  companies also **Stock on one date** (the old all-companies PDF).
+- A card shows what the PDF will hold; Enter / **Send PDF** makes it.
+
+One company = its statement for the period (stock at start, supplied,
+empty received, stock at end, then every entry). All companies for a
+period = each company gas by gas (start, supplied, empty, end) and all
+companies together. A company page opens the PDF page with the period it
+is showing. No filling plant is ever named (checked by a test).
+
 ## AR SPL removed, line remarks (v2.4.1)
 AR SPL is no longer a gas (user, 2026-10-29): every old AR SPL cylinder counts
 as ARGON. Old records are merged exactly in lib/logic/argon_spl.dart (numbers
@@ -204,6 +220,9 @@ key). Updates only install over the old app when signed with this key.
 - Website: `worker/index.js` forces https and adds strict security headers
   (CSP, no framing, HSTS). The login is kept only in memory (closing or
   refreshing asks again) and old browser storage is wiped on load.
+- Website lock (v2.6): after 30 minutes with no mouse or keyboard use the
+  website locks and asks for the password again (`kIdleLockMinutes` in
+  `lib/config.dart`); what was open stays as it was underneath.
 - The Android app on the website (`/private-app/`) is never served
   directly; `/download/android` hands it out only after checking the login
   token with the database (`pe_me`).
